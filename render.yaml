@@ -44,8 +44,8 @@ services:
 
 # Ephemeral game state, presence, room locks and turn timers. The free plan has
 # no persistence, which is fine: everything stored here is rebuildable.
-keyValues:
-  - name: bulls-cows-kv
-    plan: free
-    region: oregon
-    ipAllowList: []
+# keyValues:
+#   - name: bulls-cows-kv
+#     plan: free
+#     region: oregon
+#     ipAllowList: []
