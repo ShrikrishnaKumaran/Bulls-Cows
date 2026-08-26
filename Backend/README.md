@@ -1,204 +1,95 @@
-# Bulls & Cows - Backend API
+# Bulls & Cows — Spring Boot backend
 
-JWT-based authentication system for the Bulls & Cows game.
+Java/Spring Boot replacement for the original Node/Express server. The React
+frontend and the MongoDB Atlas database are unchanged.
 
-## 🚀 Quick Start
+## Running locally
 
-### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (running locally or connection string)
-
-### Installation
-
-1. Install dependencies:
-```bash
-npm install
-```
-
-2. Configure environment variables:
-Create a `.env` file in the Backend directory with:
-```env
-MONGO_URI=mongodb://localhost:27017/bulls_cows_db
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production-2026
-JWT_EXPIRE=7d
-PORT=5000
-NODE_ENV=development
-```
-
-3. Start MongoDB:
-```bash
-# Make sure MongoDB is running on your system
-```
-
-4. Run the server:
-```bash
-# Development mode with auto-reload
-npm run dev
-
-# Production mode
-npm start
-```
-
-The server will start at `http://localhost:5000`
-
-## 📚 API Documentation
-
-See [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) for detailed API endpoint documentation.
-
-## 🔑 Authentication
-
-This backend uses JWT (JSON Web Tokens) for authentication:
-
-1. **Register** or **Login** to receive a JWT token
-2. Include the token in the `Authorization` header for protected routes:
-   ```
-   Authorization: Bearer <your_jwt_token>
-   ```
-
-## 📁 Project Structure
-
-```
-Backend/
-├── config/
-│   └── db.js                 # MongoDB connection
-├── controllers/
-│   └── authController.js     # Authentication logic
-├── middleware/
-│   └── auth.js               # JWT verification middleware
-├── models/
-│   └── users.js              # User schema
-├── routes/
-│   └── auth.js               # Authentication routes
-├── .env                      # Environment variables (not in git)
-├── app.js                    # Express app setup
-├── package.json              # Dependencies
-└── API_DOCUMENTATION.md      # API docs
-```
-
-## 🔒 Security Features
-
-- Passwords hashed with bcrypt (10 salt rounds)
-- JWT tokens with configurable expiration
-- Protected routes with middleware
-- Input validation
-- Password field excluded from queries by default
-- CORS enabled for development
-
-## 🛠️ Available Scripts
+The whole stack (frontend + backend + Redis) runs from the **project root**:
 
 ```bash
-npm start       # Start production server
-npm run dev     # Start development server with nodemon
+docker compose up -d --build     # then open http://localhost:8080
 ```
 
-## 📦 Dependencies
+Redis only, with the backend from your IDE or the Maven wrapper:
 
-- **express** - Web framework
-- **mongoose** - MongoDB ODM
-- **jsonwebtoken** - JWT implementation
-- **bcryptjs** - Password hashing
-- **dotenv** - Environment variables
-- **nodemon** (dev) - Auto-reload server
-
-## 🔗 API Endpoints
-
-### Public Routes
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-
-### Protected Routes (Require JWT)
-- `GET /api/auth/me` - Get current user
-- `POST /api/auth/logout` - Logout user
-- `PUT /api/auth/updatepassword` - Update password
-
-## 🧪 Testing
-
-You can test the API using:
-- **Postman** - Import the endpoints and test
-- **cURL** - See API_DOCUMENTATION.md for examples
-- **Thunder Client** (VS Code extension)
-- **REST Client** (VS Code extension)
-
-### Example Test Flow:
-
-1. **Register a user:**
 ```bash
-curl -X POST http://localhost:5000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"testuser","email":"test@example.com","password":"test123"}'
+docker compose up -d redis
+cd Backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-2. **Login:**
+Ports: **8080** nginx (single origin), **5000** REST, **5001** Socket.IO,
+**6379** Redis.
+
+## Configuration
+
+Reads the same `Backend/.env` the Node server used. Two things matter:
+
+- **`MONGO_URI` must include the database name.** Mongoose defaulted to a db
+  literally named `test` when the path was empty; Spring refuses to start
+  without it. The live data is in `/test`.
+- `REDIS_HOST` / `REDIS_PORT` default to `localhost:6379`. Compose overrides the
+  host to `redis`. Managed providers usually hand out a single URL instead —
+  set `SPRING_DATA_REDIS_URL` for those.
+
+## Tests
+
 ```bash
-curl -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"test123"}'
+./mvnw test                        # 80 tests; needs MONGO_URI + Redis
+node src/test/e2e/game-e2e.cjs     # 48 checks; needs the app running
 ```
 
-3. **Get user profile (use token from login):**
-```bash
-curl -X GET http://localhost:5000/api/auth/me \
-  -H "Authorization: Bearer YOUR_TOKEN_HERE"
-```
+The E2E script drives the server with real `socket.io-client` instances — the
+same library the React app uses — so protocol, event names, payload keys and ack
+shapes are exercised for real. Java tests run against the live Atlas cluster and
+clean up after themselves; they never modify pre-existing accounts.
 
-## 🔧 Configuration
+`app.socket.enabled=false` in `src/test/resources/application.properties`,
+because Spring caches several application contexts per run and a fixed listener
+port cannot be bound twice.
 
-### Environment Variables
+## Two ports — and how the stack handles it
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `MONGO_URI` | MongoDB connection string | `mongodb://localhost:27017/bulls_cows_db` |
-| `JWT_SECRET` | Secret key for JWT signing | (required) |
-| `JWT_EXPIRE` | JWT expiration time | `7d` |
-| `PORT` | Server port | `5000` |
-| `NODE_ENV` | Environment mode | `development` |
+netty-socketio binds **its own Netty listener** and offers no way to share
+Tomcat's port, so the backend serves REST on 5000 and Socket.IO on 5001. The
+Node server did both from one port.
 
-### User Schema
+The frontend container solves this: nginx (`Frontend/nginx.conf`) serves the
+React build and proxies `/api` → 5000 and `/socket.io` → 5001, so the browser
+sees a **single origin** on port 8080 and `VITE_API_URL` / `VITE_SOCKET_URL` can
+stay empty. Verified end to end — the 48-check E2E passes through nginx,
+WebSocket upgrade included.
 
-Each user has:
-- Username (3-20 chars, unique)
-- Email (unique, validated)
-- Password (hashed, min 6 chars)
-- Avatar (default provided)
-- Stats (games, wins, losses, Elo rating)
-- Friends list
-- Online status
-- Timestamps
+Deploying without that proxy (for example, exposing the backend directly on one
+platform port) fails in a specific way: REST and login work, and online
+multiplayer silently does not, because `/socket.io` on port 5000 returns 401
+from the security chain. Either front the backend with a proxy, or run it as two
+services and point `VITE_SOCKET_URL` at the Socket.IO one — Redis keeps game
+state coherent across instances.
 
-## 🚧 Future Enhancements
+Hosting is deliberately not configured yet; `railway.json` was removed since it
+described the Node build (`NIXPACKS` + `npm start`).
 
-- Email verification
-- Password reset functionality
-- Refresh tokens
-- Rate limiting
-- Two-factor authentication
-- Social authentication (Google, Facebook)
-- Profile image upload
-- Admin roles
+## Frontend change
 
-## 📝 Notes
+Exactly one line, in `Frontend/src/services/socket.js`: the JWT is sent as
+`query: { token }` rather than `auth: { token }`. netty-socketio never exposes
+the CONNECT packet's auth payload to the server — verified on 2.0.12 and 2.0.14
+— whereas a query parameter rides along on the first Engine.IO request.
 
-- Make sure to change the `JWT_SECRET` in production
-- Keep `.env` file secure and never commit it to version control
-- The API includes CORS middleware for development; configure properly for production
-- Passwords are never returned in API responses
+`Frontend/vite.config.js` also proxies `/socket.io` to port 5001 for local dev.
 
-## 🐛 Troubleshooting
+## Notable differences from the Node backend
 
-### MongoDB Connection Error
-```
-Error: connect ECONNREFUSED 127.0.0.1:27017
-```
-**Solution:** Make sure MongoDB is running on your system
+Deliberate fixes, all covered by tests:
 
-### JWT Error
-```
-Not authorized to access this route
-```
-**Solution:** Check that you're including the Bearer token in the Authorization header
-
-### Duplicate Key Error
-```
-E11000 duplicate key error collection
-```
-**Solution:** Username or email already exists in database
+- Friend mutations touch two documents and now run in a transaction; the
+  original issued two independent saves.
+- Search input is regex-quoted — `a(b` previously threw a 500.
+- Unmatched routes return `404 {"message":"Route not found"}` instead of a 500.
+- The raw failing JWT is no longer logged.
+- Room-code generation is bounded rather than unboundedly recursive.
+- Redis TTLs reap abandoned games and stale presence; the Node version leaked
+  both until restart.
+- `submit-guess` holds a per-room lock. Node relied on its single-threaded event
+  loop for that, which the JVM does not provide.

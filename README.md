@@ -32,26 +32,62 @@ A classic pen-and-paper game reimagined for the web! Two players pick secret num
 
 | Backend | Frontend |
 |---------|----------|
-| Node.js + Express | React 18 + Vite |
-| MongoDB + Mongoose | Zustand (State) |
-| Socket.io | Tailwind CSS |
-| JWT Auth | React Router v6 |
+| Java 24 + Spring Boot 3.5 | React 18 + Vite |
+| MongoDB (Spring Data) | Zustand (State) |
+| netty-socketio (Socket.IO protocol) | Tailwind CSS |
+| Redis (shared game state) | React Router v6 |
+| JWT Auth (jjwt) | socket.io-client |
 
 ## 🚀 Quick Start
 
+**Prerequisites:** Docker (for Redis), Java 24, Node 18+, and a MongoDB
+connection string in `Backend/.env` (copy `Backend/.env.example`).
+
 ```bash
-# Clone & install
-git clone https://github.com/yourusername/Bulls_Cows.git
-cd Bulls_Cows && npm install
-
-# Start Backend (Terminal 1)
-cd Backend && npm run dev
-
-# Start Frontend (Terminal 2)
-cd Frontend && npm run dev
+# Whole stack: frontend + backend + Redis
+docker compose up -d --build
 ```
+
+Then open **http://localhost:8080**. nginx serves the React build and proxies
+the API and WebSocket, so everything is on one origin.
+
+For frontend development with hot reload, run Vite directly against the
+containerized backend:
+
+```bash
+docker compose up -d backend redis
+cd Frontend && npm install && npm run dev     # http://localhost:5173
+```
+
+Or run the backend from source, with only Redis in Docker:
+
+```bash
+docker compose up -d redis
+cd Backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Ports: **8080** full stack, **5173** Vite dev server, **5000** REST API,
+**5001** Socket.IO, **6379** Redis.
+
+## 🧪 Tests
+
+```bash
+cd Backend
+./mvnw test                        # 80 tests (needs MONGO_URI + Redis)
+node src/test/e2e/game-e2e.cjs     # 48 end-to-end checks (needs the app running)
+```
+
+The E2E suite drives the server with real `socket.io-client` instances — the
+same library the React app uses — so the wire protocol, event names and payload
+shapes are all exercised for real.
+
 ## 📚 Documentation
 
-- [Technical Documentation](documentation/TECHNICAL_DOCUMENTATION.md) - Detailed file-by-file code explanations
-- [API Reference](documentation/API_REFERENCE.md) - REST endpoints and WebSocket events (request/response formats, real-time protocols)
-```
+- [Backend setup & architecture](Backend/README.md) — running, config, and the two-port deployment constraint
+- [Deployment](DEPLOYMENT.md) — Vercel (frontend) + Render (backend), single-service setup
+- [Technical Documentation](documentation/TECHNICAL_DOCUMENTATION.md) — file-by-file explanations *(describes the original Node backend)*
+- [API Reference](documentation/API_REFERENCE.md) — REST endpoints and WebSocket events; the contracts still hold, since the migration preserved them
+
+> **Note:** the backend was migrated from Node/Express to Spring Boot. The REST
+> and Socket.IO contracts are unchanged, so the API docs remain accurate, but
+> the older documents describe the previous implementation.

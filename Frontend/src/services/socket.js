@@ -22,7 +22,12 @@ export const initializeSocket = (token) => {
   console.log('[Socket] Initializing new socket connection to:', SOCKET_URL || 'same-origin');
 
   socket = io(SOCKET_URL, {
-    auth: {
+    // Sent as a query param rather than `auth: { token }`: the Spring backend
+    // uses netty-socketio, which never exposes the CONNECT packet's auth
+    // payload to the server, whereas a query param rides along on the very
+    // first Engine.IO handshake request. This is the only change the backend
+    // migration required in the frontend.
+    query: {
       token,
     },
     autoConnect: true,

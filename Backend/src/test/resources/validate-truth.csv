@@ -1,0 +1,16 @@
+input,digits,isValid,error
+"1234",4,true,null
+"123",3,true,null
+"",4,false,"Input is required"
+"12345",4,false,"Input must be exactly 4 digits"
+"12a4",4,false,"Input must contain only numbers"
+"1123",4,false,"All digits must be unique"
+"0123",4,true,null
+"999",3,false,"All digits must be unique"
+"12",4,false,"Input must be exactly 4 digits"
+"1234",3,false,"Input must be exactly 3 digits"
+"123",4,false,"Input must be exactly 4 digits"
+"0000",4,false,"All digits must be unique"
+" 123",4,false,"Input must contain only numbers"
+"-123",4,false,"Input must contain only numbers"
+"1.23",4,false,"Input must contain only numbers"

@@ -1,0 +1,51 @@
+# Render Blueprint — backend + Redis.
+#
+# The frontend deploys to Vercel and is intentionally not defined here.
+#
+# One web service, not two: nginx inside the container fronts both internal
+# listeners (Tomcat 5000 for REST, netty-socketio 5001) on the single port
+# Render publishes. See Backend/nginx.conf.template.
+
+services:
+  - type: web
+    name: bulls-cows-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Backend/Dockerfile
+    dockerContext: ./Backend
+    healthCheckPath: /health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # Redis: Render hands out a single connection URL, which Spring reads as
+      # spring.data.redis.url. Set here from the Key Value instance below.
+      - key: SPRING_DATA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: bulls-cows-kv
+          property: connectionString
+
+      # Secrets — set in the Render dashboard, never committed.
+      - key: MONGO_URI
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Comma-separated allow-list; must be the exact Vercel origin with no
+      # trailing slash, or CORS rejects the browser's requests.
+      - key: CLIENT_URL
+        sync: false
+
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+# Ephemeral game state, presence, room locks and turn timers. The free plan has
+# no persistence, which is fine: everything stored here is rebuildable.
+keyValues:
+  - name: bulls-cows-kv
+    plan: free
+    region: oregon
+    ipAllowList: []

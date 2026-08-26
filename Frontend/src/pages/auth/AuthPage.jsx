@@ -246,25 +246,15 @@ export default function AuthPage() {
               error={fieldErrors.email}
             />
 
-            <div>
-              <AuthInput
-                label="Password"
-                type="password"
-                placeholder="Enter your password"
-                icon="🔒"
-                value={formData.password}
-                onChange={handleInputChange('password')}
-                error={fieldErrors.password}
-              />
-              {activeTab === 'login' && (
-                <button
-                  type="button"
-                  className="text-[11px] text-blue-400 hover:text-primary transition-colors tracking-wide mt-1 ml-1"
-                >
-                  Forgot your password?
-                </button>
-              )}
-            </div>
+            <AuthInput
+              label="Password"
+              type="password"
+              placeholder="Enter your password"
+              icon="🔒"
+              value={formData.password}
+              onChange={handleInputChange('password')}
+              error={fieldErrors.password}
+            />
 
             {activeTab === 'register' && (
               <AuthInput

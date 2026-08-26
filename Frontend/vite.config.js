@@ -33,8 +33,10 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      // The Spring backend runs its Socket.IO server on a separate Netty
+      // listener (port 5001), not on the Tomcat port that serves /api.
       '/socket.io': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5001',
         changeOrigin: true,
         secure: false,
         ws: true,

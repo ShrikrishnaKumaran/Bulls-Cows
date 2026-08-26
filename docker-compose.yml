@@ -1,0 +1,63 @@
+# Bulls & Cows — full local stack.
+#
+#   docker compose up -d --build        # frontend + backend + redis
+#   docker compose up -d redis          # redis only (run the app from your IDE)
+#
+# Open http://localhost:8080 — nginx serves the React build and proxies /api
+# and /socket.io to the backend, so the browser talks to a single origin.
+#
+# MongoDB is intentionally absent: the backend uses the existing Atlas cluster
+# via MONGO_URI in Backend/.env, which must include the database name.
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: bullscows-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: bullscows-backend
+    # Published for direct access during development. In a deployment only the
+    # frontend needs to be public; the backend can stay on the internal network.
+    ports:
+      - "5000:5000"   # REST
+      - "5001:5001"   # Socket.IO
+    env_file:
+      - ./Backend/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked in at build time by Vite; not a secret.
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    container_name: bullscows-frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  redis-data:

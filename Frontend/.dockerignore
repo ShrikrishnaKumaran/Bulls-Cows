@@ -1,0 +1,23 @@
+# Reinstalled inside the image
+node_modules/
+
+# Rebuilt inside the image
+dist/
+.vite/
+
+# .env is intentionally NOT ignored: Vite reads it at build time, and it holds
+# only public values (the Google OAuth client id is embedded in the shipped
+# bundle by design, and the API/socket URLs are left empty so the app uses
+# same-origin paths through nginx). No server secret belongs in this directory.
+#
+# .env.production IS ignored: it points at the old external deployment URLs,
+# which would override the same-origin defaults this image relies on.
+.env.production
+.env.local
+
+# Local tooling / docs
+.git/
+.gitignore
+*.md
+Dockerfile
+.dockerignore

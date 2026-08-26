@@ -1,0 +1,32 @@
+# Build output — rebuilt inside the image
+target/
+
+# Secrets must never enter the image layer cache; they are injected at runtime
+# via env_file / platform config.
+.env
+.env.*
+
+# Node backend leftovers (not part of the Spring build)
+node_modules/
+app.js
+server.js
+test-server.js
+package.json
+package-lock.json
+routes/
+controllers/
+middleware/
+models/
+services/
+sockets/
+utils/
+config/
+scripts/
+tests/
+eslint.config.mjs
+
+# Local tooling
+.git/
+.gitignore
+*.md
+docker-compose.yml

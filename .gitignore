@@ -17,6 +17,12 @@ build/
 Backend/dist/
 Frontend/dist/
 
+# Java / Maven (Spring Boot backend)
+target/
+Backend/target/
+*.class
+.mvn/wrapper/maven-wrapper.jar
+
 # Logs
 *.log
 npm-debug.log*
